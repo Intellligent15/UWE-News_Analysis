@@ -1,0 +1,11 @@
+# total size of keywords + city and state must be > 500 chars -
+wood_keywords:
+  - "wood reuse"
+  - "wood recycling"
+  - "reclaimed wood"
+  - "reclaimed lumber"
+  - "salvaged lumber"
+  - "recycled timber"
+  - "deconstruction"
+  - "construction and demolition debris"
+  - "C&D waste"

@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+  <div class="panel panel-left">
+    <h2>Search</h2>
+    <p class="helper">
+      Run another query or adjust your search from here.
+    </p>
+    <form method="get" action="{{ url_for('index') }}">
+      <button type="submit">New search</button>
+    </form>
+  </div>
+
+  <div class="panel panel-right">
+    <h2>{{ summary.location_display_name }}</h2>
+    <p>
+      <span class="badge">FIPS {{ summary.fips }}</span>
+      {% if summary.state_name %}
+        &nbsp;•&nbsp; {{ summary.state_name }}
+      {% endif %}
+    </p>
+
+    <div style="margin-top:0.75rem; margin-bottom:0.75rem;">
+      <div class="section-title">At-a-glance</div>
+      <p>
+        <strong>Interest score:</strong> {{ summary.interest_score }} / 10<br>
+        <strong>Relevant articles:</strong> {{ summary.relevant_articles_count }}<br>
+        <strong>All articles (before filtering):</strong> {{ summary.total_articles }}<br>
+        <strong>Distinct sources:</strong> {{ summary.sources | length }}<br>
+      </p>
+      <p class="helper">
+        Interest score is a simple indicator based on the number of relevant
+        articles in the selected time window. You can refine this later.
+      </p>
+    </div>
+
+    <div style="margin-bottom:0.75rem;">
+      <div class="section-title">Cache & query info</div>
+      <p class="helper">
+        Used cache this run:
+        <strong>{{ 'Yes' if summary.used_cache else 'No' }}</strong><br>
+        Cache last refreshed at (UTC):
+        <strong>
+          {% if summary.cache_last_refreshed_at %}
+            {{ summary.cache_last_refreshed_at }}
+          {% else %}
+            Never
+          {% endif %}
+        </strong>
+      </p>
+      <details>
+        <summary style="cursor:pointer; font-size:0.9rem;">Show query details</summary>
+        <p style="font-size:0.85rem; margin-top:0.35rem;">
+          <strong>Query:</strong><br>
+          <code>{{ summary.search_request.query }}</code><br><br>
+          <strong>Original date range:</strong><br>
+          {{ summary.search_request.from_date }} → {{ summary.search_request.to_date }}<br><br>
+          <strong>Location terms:</strong><br>
+          {% for t in summary.search_request.location_terms_used %}
+            <code>{{ t }}</code><br>
+          {% endfor %}<br>
+          <strong>Wood-related terms:</strong><br>
+          {% for t in summary.search_request.wood_terms_used %}
+            <code>{{ t }}</code><br>
+          {% endfor %}
+        </p>
+      </details>
+    </div>
+
+    <div style="margin-bottom:0.75rem;">
+      <div class="section-title">Sources</div>
+      {% if summary.sources %}
+        <ul style="padding-left:1.2rem; margin-top:0.25rem;">
+          {% for name, count in summary.sources %}
+            <li>{{ name }} — {{ count }} article{{ 's' if count != 1 else '' }}</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="helper">No sources found for this county in the selected time window.</p>
+      {% endif %}
+    </div>
+
+    <div>
+      <div class="section-title">Highlight articles</div>
+      {% if summary.highlights %}
+        {% for art in summary.highlights %}
+          <div class="article-card">
+            <h3>
+              <a href="{{ art.url }}" target="_blank" rel="noopener noreferrer">
+                {{ art.title }}
+              </a>
+            </h3>
+            <div class="article-meta">
+              {{ art.source_name or 'Unknown source' }}
+              {% if art.published_at %}
+                • {{ art.published_at.date() }}
+              {% endif %}
+            </div>
+            {% if art.description %}
+              <div class="article-snippet">
+                {{ art.description }}
+              </div>
+            {% elif art.content %}
+              <div class="article-snippet">
+                {{ art.content[:240] }}{% if art.content|length > 240 %}…{% endif %}
+              </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="helper">
+          No relevant wood reuse / deconstruction articles were identified for this county
+          in the selected time window. Try expanding the time window or searching a nearby area.
+        </p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

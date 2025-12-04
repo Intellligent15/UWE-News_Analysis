@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+  <div class="panel panel-left">
+    <h2>Search</h2>
+
+    <form method="post" action="{{ url_for('search') }}">
+      <div class="field">
+        <div class="radio-group">
+          <label>
+            <input type="radio" name="mode" value="city"
+                   {% if mode != 'fips' %}checked{% endif %}>
+            Search by city/town
+          </label>
+          <label>
+            <input type="radio" name="mode" value="fips"
+                   {% if mode == 'fips' %}checked{% endif %}>
+            Search by FIPS
+          </label>
+        </div>
+      </div>
+
+      <div id="city-search-fields" {% if mode == 'fips' %}style="display:none;"{% endif %}>
+        <div class="field">
+          <label for="city_name">City or town name</label>
+          <input type="text" id="city_name" name="city_name"
+                 value="{{ city_name or '' }}" placeholder="e.g., Dallas">
+          <div class="helper">
+            We'll look up all matching cities so you can pick the correct county and state.
+          </div>
+        </div>
+      </div>
+
+      <div id="fips-search-fields" {% if mode != 'fips' %}style="display:none;"{% endif %}>
+        <div class="field">
+          <label for="fips_code">FIPS code</label>
+          <input type="text" id="fips_code" name="fips_code"
+                 placeholder="e.g., 48113">
+          <div class="helper">
+            Enter a 5-digit county FIPS code.
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <button type="submit">Run analysis</button>
+      </div>
+    </form>
+
+    {% if show_city_disambiguation and city_options %}
+      <hr>
+      <h3>We found multiple matches for "{{ city_name }}"</h3>
+      <p class="helper">
+        Select the city and state you’re interested in. We’ll analyze that county.
+      </p>
+
+      <form method="post" action="{{ url_for('choose_city') }}">
+        <input type="hidden" name="city_name" value="{{ city_name }}">
+        <div class="field">
+          {% for opt in city_options %}
+            <div style="margin-bottom:0.35rem;">
+              <label>
+                <input type="radio" name="chosen_fips" value="{{ opt.fips }}">
+                <strong>{{ opt.city }}, {{ opt.state }}</strong>
+                — {{ opt.county }} — <span class="badge">FIPS {{ opt.fips }}</span>
+              </label>
+            </div>
+          {% endfor %}
+        </div>
+        <button type="submit">Use this county</button>
+      </form>
+    {% endif %}
+  </div>
+
+  <div class="panel panel-right">
+    <h2>How to use this tool</h2>
+    <p>
+      Use the panel on the left to search by <strong>city/town</strong> or
+      directly by <strong>FIPS code</strong>.
+    </p>
+    <p>
+      If you search by city and multiple cities share that name,
+      you will be asked to <strong>select the correct city, state, and county</strong>
+      before we run the analysis.
+    </p>
+    <p>
+      Once a county is selected, we’ll retrieve and analyze recent
+      news articles mentioning wood reuse, recycling, reclaimed wood, or
+      deconstruction in that area.
+    </p>
+  </div>
+</div>
+
+<script>
+  // Simple front-end toggle between city and FIPS fields
+  const modeRadios = document.querySelectorAll('input[name="mode"]');
+  const cityFields = document.getElementById('city-search-fields');
+  const fipsFields = document.getElementById('fips-search-fields');
+
+  function updateMode() {
+    const mode = document.querySelector('input[name="mode"]:checked').value;
+    if (mode === 'city') {
+      cityFields.style.display = '';
+      fipsFields.style.display = 'none';
+    } else {
+      cityFields.style.display = 'none';
+      fipsFields.style.display = '';
+    }
+  }
+
+  modeRadios.forEach(r => {
+    r.addEventListener('change', updateMode);
+  });
+
+  updateMode();
+</script>
+{% endblock %}
